@@ -11,3 +11,5 @@
 - Responsive Darstellung, Tastaturbedienung und sichtbare Fokuszustände umgesetzt
 - Lokalen Fallback-Server gegen fehlerhafte URLs gehärtet und nur lokal erreichbar gemacht
 - Hinweis ergänzt, wenn der Browser den Fortschritt nicht speichern kann
+- Schließen-Button im Frage-Dialog sauber zentriert
+- „Neu starten“-Button im Header kompakter und sauber zentriert

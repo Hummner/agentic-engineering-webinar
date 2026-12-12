@@ -42,7 +42,7 @@
       </div>
       <div class="header-actions">
         <span id="demo-badge" class="badge" hidden title="Die Datums-Sperre ist in dieser Version aus.">Demo-Modus</span>
-        <button id="reset-button" class="ghost-button" type="button">Neu starten</button>
+        <button id="reset-button" class="ghost-button ghost-button--compact" type="button">Neu starten</button>
       </div>
     </header>
 
@@ -61,7 +61,11 @@
     <div class="dialog-card">
       <div class="dialog-header">
         <p id="question-stage-label" class="dialog-kicker"></p>
-        <button id="close-question" class="icon-button" type="button" aria-label="Dialog schließen">×</button>
+        <button id="close-question" class="icon-button" type="button" aria-label="Dialog schließen">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M6 6l12 12M18 6L6 18"></path>
+          </svg>
+        </button>
       </div>
       <h2 id="question-title" class="dialog-title"></h2>
       <form id="question-form" novalidate>
