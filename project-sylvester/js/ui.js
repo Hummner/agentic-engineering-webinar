@@ -8,19 +8,28 @@
     startResetButton: document.getElementById("start-reset-button"),
     battery: document.getElementById("battery"),
     batteryHint: document.getElementById("battery-hint"),
+    replayFinaleButton: document.getElementById("replay-finale-button"),
     demoBadge: document.getElementById("demo-badge"),
+    soundToggle: document.getElementById("sound-toggle"),
+    timeLimitToggle: document.getElementById("time-limit-toggle"),
     resetButton: document.getElementById("reset-button"),
     storageNotice: document.getElementById("storage-notice"),
     questionDialog: document.getElementById("question-dialog"),
     questionForm: document.getElementById("question-form"),
     questionStageLabel: document.getElementById("question-stage-label"),
     questionTitle: document.getElementById("question-title"),
-    questionOptions: document.getElementById("question-options"),
+    questionBody: document.getElementById("question-body"),
     questionFeedback: document.getElementById("question-feedback"),
     closeQuestion: document.getElementById("close-question"),
-    completionDialog: document.getElementById("completion-dialog"),
-    completionReset: document.getElementById("completion-reset"),
-    completionClose: document.getElementById("completion-close"),
+    submitAnswer: document.getElementById("submit-answer"),
+    finaleDialog: document.getElementById("finale-dialog"),
+    finaleCanvas: document.getElementById("finale-canvas"),
+    finaleTitle: document.getElementById("finale-title"),
+    finaleSubtitle: document.getElementById("finale-subtitle"),
+    finaleStatus: document.getElementById("finale-status"),
+    finaleSkip: document.getElementById("finale-skip"),
+    finaleReplay: document.getElementById("finale-replay"),
+    finaleReset: document.getElementById("finale-reset"),
     resetDialog: document.getElementById("reset-dialog"),
     resetCancel: document.getElementById("reset-cancel"),
     resetConfirm: document.getElementById("reset-confirm"),
@@ -29,39 +38,68 @@
 
   let activeQuestion = null;
   let toastTimer = null;
-  let completionTimer = null;
+  let finaleTimer = null;
+  let skipTimer = null;
+  let finaleRunning = false;
+  let settings = Storage.loadSettings();
 
   function init() {
     elements.demoBadge.hidden = CONFIG.COUNTDOWN_ENABLED;
     updateStorageNotice();
+    applySettings();
 
     elements.startButton.addEventListener("click", showGame);
     elements.startResetButton.addEventListener("click", openResetDialog);
     elements.resetButton.addEventListener("click", openResetDialog);
-    elements.closeQuestion.addEventListener("click", () => elements.questionDialog.close());
-    elements.questionDialog.addEventListener("close", () => {
-      activeQuestion = null;
-      elements.questionFeedback.hidden = true;
-      elements.questionFeedback.textContent = "";
-    });
+    elements.soundToggle.addEventListener("click", toggleSound);
+    elements.timeLimitToggle.addEventListener("click", toggleTimeLimit);
+    elements.closeQuestion.addEventListener("click", closeQuestionDialog);
+    elements.questionDialog.addEventListener("close", handleQuestionClosed);
     elements.questionForm.addEventListener("submit", handleAnswerSubmit);
-    elements.questionForm.addEventListener("change", () => {
-      elements.questionOptions.querySelectorAll(".option--wrong").forEach((option) => {
-        option.classList.remove("option--wrong");
-      });
-      elements.questionFeedback.hidden = true;
-      elements.questionFeedback.textContent = "";
-    });
+    elements.questionForm.addEventListener("change", handleQuestionChange);
     elements.resetCancel.addEventListener("click", () => elements.resetDialog.close());
     elements.resetConfirm.addEventListener("click", confirmReset);
-    elements.completionClose.addEventListener("click", () => elements.completionDialog.close());
-    elements.completionReset.addEventListener("click", () => {
-      elements.completionDialog.close();
+    elements.replayFinaleButton.addEventListener("click", openFinale);
+    elements.finaleSkip.addEventListener("click", skipFinale);
+    elements.finaleReplay.addEventListener("click", replayFinale);
+    elements.finaleReset.addEventListener("click", () => {
+      elements.finaleDialog.close();
       performReset();
     });
+    elements.finaleDialog.addEventListener("cancel", (event) => {
+      if (finaleRunning) {
+        event.preventDefault();
+        skipFinale();
+      }
+    });
+
+    document.addEventListener("pointerdown", () => Sound.unlock(), { once: true });
+    document.addEventListener("keydown", () => Sound.unlock(), { once: true });
 
     updateStartScreen();
     renderBattery();
+  }
+
+  function applySettings() {
+    elements.soundToggle.textContent = settings.sound ? "Ton an" : "Ton aus";
+    elements.soundToggle.setAttribute("aria-pressed", String(settings.sound));
+    elements.timeLimitToggle.setAttribute("aria-pressed", String(settings.noTimeLimit));
+    Sound.setEnabled(settings.sound);
+  }
+
+  function toggleSound() {
+    settings.sound = !settings.sound;
+    Storage.saveSettings(settings);
+    applySettings();
+    updateStorageNotice();
+    if (settings.sound) Sound.play("correct");
+  }
+
+  function toggleTimeLimit() {
+    settings.noTimeLimit = !settings.noTimeLimit;
+    Storage.saveSettings(settings);
+    applySettings();
+    updateStorageNotice();
   }
 
   function updateStartScreen() {
@@ -76,7 +114,7 @@
     renderBattery();
 
     const currentStage = Game.getCurrentStage();
-    if (currentStage) {
+    if (currentStage && !DateGate.isLocked() && !Game.isComplete()) {
       focusStage(currentStage);
     } else {
       elements.batteryHint.focus();
@@ -133,6 +171,7 @@
       elements.battery.appendChild(item);
     }
 
+    updateReplayButton();
     updateBatteryHint();
   }
 
@@ -142,14 +181,26 @@
     return "🔒";
   }
 
+  function updateReplayButton() {
+    elements.replayFinaleButton.hidden = !Game.isComplete();
+  }
+
   function updateBatteryHint() {
-    const currentStage = Game.getCurrentStage();
+    elements.batteryHint.classList.toggle("battery-hint--locked", DateGate.isLocked());
 
     if (Game.isComplete()) {
-      elements.batteryHint.textContent = "Alle 12 Stufen sind gezündet. Die Batterie ist komplett.";
+      elements.batteryHint.textContent = DateGate.isLocked()
+        ? "Alle 12 Stufen sind gezündet. Du kannst das Finale erneut ansehen."
+        : "Alle 12 Stufen sind gezündet. Die Batterie ist komplett.";
       return;
     }
 
+    if (DateGate.isLocked()) {
+      elements.batteryHint.textContent = DateGate.getLockedMessage();
+      return;
+    }
+
+    const currentStage = Game.getCurrentStage();
     if (currentStage === 1) {
       elements.batteryHint.textContent = "Zünde die unterste Lunte, um zu beginnen.";
       return;
@@ -161,29 +212,64 @@
 
   function openQuestion(stage) {
     const data = Game.getStage(stage);
-    const shuffledOptions = shuffle(
+
+    activeQuestion = {
+      stage,
+      data,
+      options: null
+    };
+
+    elements.questionStageLabel.textContent = `Stufe ${stage} · ${data.fuseLabel}`;
+    elements.questionTitle.textContent = data.question || data.prompt || "";
+    elements.questionBody.innerHTML = "";
+    elements.questionFeedback.hidden = true;
+    elements.questionFeedback.textContent = "";
+    elements.questionFeedback.className = "feedback";
+    elements.submitAnswer.hidden = false;
+    elements.submitAnswer.textContent = "Antwort prüfen";
+
+    if (data.type === "mc") {
+      renderMcOptions(data);
+    } else if (data.type === "text") {
+      renderTextInput();
+    } else if (data.type === "speedclick") {
+      elements.submitAnswer.hidden = true;
+    }
+
+    Sound.play("open");
+    elements.questionDialog.showModal();
+
+    if (data.type === "speedclick") {
+      startMinigame(stage, data);
+    }
+
+    const focusTarget = elements.questionBody.querySelector("input, button");
+    if (focusTarget) focusTarget.focus();
+  }
+
+  function renderMcOptions(data) {
+    const shuffled = shuffle(
       data.options.map((text, index) => ({
         text,
         correct: index === data.correctIndex
       }))
     );
 
-    activeQuestion = {
-      stage,
-      data,
-      options: shuffledOptions
-    };
+    activeQuestion.options = shuffled;
 
-    elements.questionStageLabel.textContent = `Stufe ${stage} · ${data.fuseLabel}`;
-    elements.questionTitle.textContent = data.question;
-    elements.questionOptions.innerHTML = "";
-    elements.questionFeedback.hidden = true;
-    elements.questionFeedback.textContent = "";
-    elements.questionFeedback.className = "feedback";
+    const fieldset = document.createElement("fieldset");
+    fieldset.className = "options";
 
-    shuffledOptions.forEach((option, index) => {
-      const optionLabel = document.createElement("label");
-      optionLabel.className = "option";
+    const legend = document.createElement("legend");
+    legend.className = "sr-only";
+    legend.textContent = "Antwortmöglichkeiten";
+
+    const list = document.createElement("div");
+    list.className = "options-list";
+
+    shuffled.forEach((option, index) => {
+      const label = document.createElement("label");
+      label.className = "option";
 
       const input = document.createElement("input");
       input.type = "radio";
@@ -194,66 +280,122 @@
       text.className = "option__text";
       text.textContent = option.text;
 
-      optionLabel.append(input, text);
-      elements.questionOptions.appendChild(optionLabel);
+      label.append(input, text);
+      list.appendChild(label);
     });
 
-    elements.questionDialog.showModal();
-    const firstInput = elements.questionOptions.querySelector("input");
-    if (firstInput) firstInput.focus();
+    fieldset.append(legend, list);
+    elements.questionBody.appendChild(fieldset);
+  }
+
+  function renderTextInput() {
+    const wrapper = document.createElement("div");
+    wrapper.className = "text-answer";
+
+    const label = document.createElement("label");
+    label.htmlFor = "text-answer";
+    label.textContent = "Deine Antwort";
+
+    const input = document.createElement("input");
+    input.id = "text-answer";
+    input.name = "text-answer";
+    input.type = "text";
+    input.className = "text-input";
+    input.autocomplete = "off";
+    input.spellcheck = false;
+
+    const note = document.createElement("p");
+    note.className = "text-answer__note";
+    note.textContent = "Groß-/Kleinschreibung und Leerzeichen sind egal.";
+
+    wrapper.append(label, input, note);
+    elements.questionBody.appendChild(wrapper);
   }
 
   function handleAnswerSubmit(event) {
     event.preventDefault();
     if (!activeQuestion) return;
 
-    const selected = elements.questionForm.querySelector('input[name="answer"]:checked');
+    const { stage, data } = activeQuestion;
+
+    if (data.type === "mc") {
+      checkMcAnswer(stage, data);
+    } else if (data.type === "text") {
+      checkTextAnswer(stage, data);
+    }
+  }
+
+  function checkMcAnswer(stage, data) {
+    const selected = elements.questionBody.querySelector('input[name="answer"]:checked');
     if (!selected) {
       showFeedback("Bitte wähle eine Antwort.");
       return;
     }
 
-    const stage = activeQuestion.stage;
-    const data = activeQuestion.data;
     const chosen = activeQuestion.options[Number(selected.value)];
-
     if (!chosen.correct) {
       const selectedLabel = selected.closest(".option");
       if (selectedLabel) selectedLabel.classList.add("option--wrong");
-      showFeedback(`Blindgänger! ${data.hint}`);
+      failStage(`Blindgänger! ${data.hint}`);
       return;
     }
 
-    if (!Game.ignite(stage)) {
-      showFeedback("Das hat gerade nicht funktioniert. Bitte versuche es noch einmal.");
+    completeStage(stage, data);
+  }
+
+  function checkTextAnswer(stage, data) {
+    const input = elements.questionBody.querySelector("#text-answer");
+    const value = input ? input.value : "";
+
+    if (!value.trim()) {
+      showFeedback("Bitte gib eine Antwort ein.");
       return;
     }
 
-    updateStorageNotice();
-    activeQuestion = null;
-    elements.questionDialog.close();
-    renderBattery();
+    const normalized = normalizeAnswer(value);
+    const accepted = (data.answers || []).some((answer) => normalizeAnswer(answer) === normalized);
 
-    const nextStage = Game.getCurrentStage();
-    animateSpark(stage, nextStage);
-    showToast(data.reward);
-
-    if (nextStage) {
-      window.setTimeout(() => focusStage(nextStage), 0);
+    if (!accepted) {
+      failStage(`Blindgänger! ${data.hint}`);
+      return;
     }
 
-    if (Game.isComplete()) {
-      completionTimer = window.setTimeout(() => {
-        const anotherDialogOpen =
-          elements.questionDialog.open ||
-          elements.resetDialog.open ||
-          elements.completionDialog.open;
+    completeStage(stage, data);
+  }
 
-        if (!anotherDialogOpen) {
-          elements.completionDialog.showModal();
-        }
-      }, CONFIG.TOAST_DURATION_MS);
-    }
+  function normalizeAnswer(value) {
+    return String(value)
+      .toLowerCase()
+      .replace(/ä/g, "ae")
+      .replace(/ö/g, "oe")
+      .replace(/ü/g, "ue")
+      .replace(/ß/g, "ss")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9\s]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function startMinigame(stage, data) {
+    elements.questionBody.innerHTML = "";
+    elements.questionFeedback.hidden = true;
+    elements.questionFeedback.textContent = "";
+
+    Minigames.start({
+      stage,
+      data,
+      body: elements.questionBody,
+      noTimeLimit: settings.noTimeLimit,
+      onSolved: () => completeStage(stage, data),
+      onFailed: (message) => failStage(message),
+      onRetry: () => startMinigame(stage, data)
+    });
+  }
+
+  function failStage(message) {
+    Sound.play("wrong");
+    showFeedback(message);
   }
 
   function showFeedback(message) {
@@ -262,13 +404,104 @@
     elements.questionFeedback.hidden = false;
   }
 
-  function shuffle(items) {
-    const copy = [...items];
-    for (let index = copy.length - 1; index > 0; index -= 1) {
-      const randomIndex = Math.floor(Math.random() * (index + 1));
-      [copy[index], copy[randomIndex]] = [copy[randomIndex], copy[index]];
+  function handleQuestionChange() {
+    elements.questionBody.querySelectorAll(".option--wrong").forEach((option) => {
+      option.classList.remove("option--wrong");
+    });
+    elements.questionFeedback.hidden = true;
+    elements.questionFeedback.textContent = "";
+  }
+
+  function handleQuestionClosed() {
+    activeQuestion = null;
+    Minigames.stop();
+    elements.questionFeedback.hidden = true;
+    elements.questionFeedback.textContent = "";
+  }
+
+  function closeQuestionDialog() {
+    if (elements.questionDialog.open) elements.questionDialog.close();
+  }
+
+  function completeStage(stage, data) {
+    if (!Game.ignite(stage)) {
+      showFeedback("Das hat gerade nicht funktioniert. Bitte versuche es noch einmal.");
+      return;
     }
-    return copy;
+
+    updateStorageNotice();
+    Sound.play("correct");
+
+    activeQuestion = null;
+    Minigames.stop();
+    if (elements.questionDialog.open) elements.questionDialog.close();
+    renderBattery();
+
+    const nextStage = Game.getCurrentStage();
+    animateSpark(stage, nextStage);
+    showToast(data.reward);
+
+    if (Game.isComplete()) {
+      finaleTimer = window.setTimeout(openFinale, CONFIG.FINALE_DELAY_MS);
+    } else if (nextStage) {
+      window.setTimeout(() => focusStage(nextStage), 0);
+    }
+  }
+
+  function openFinale() {
+    window.clearTimeout(finaleTimer);
+    if (finaleRunning) return;
+    if (elements.resetDialog.open || elements.questionDialog.open) return;
+
+    if (!elements.finaleDialog.open) {
+      elements.finaleDialog.showModal();
+    }
+
+    finaleRunning = true;
+    elements.finaleSkip.hidden = true;
+    elements.finaleReplay.hidden = true;
+    elements.finaleReset.hidden = true;
+    elements.finaleTitle.textContent = "Frohes Neues Jahr!";
+    elements.finaleSubtitle.textContent = "Die Batterie ist komplett. Zwölf Lunten, ein Feuerwerk.";
+    elements.finaleStatus.textContent = "Feuerwerk läuft.";
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    window.clearTimeout(skipTimer);
+    skipTimer = window.setTimeout(
+      () => {
+        if (finaleRunning) elements.finaleSkip.hidden = false;
+      },
+      reducedMotion ? 0 : CONFIG.FINALE_SKIP_DELAY_MS
+    );
+
+    Sound.play("boom");
+    Fireworks.start(elements.finaleCanvas, {
+      reducedMotion,
+      onBoom: () => Sound.play("boom"),
+      onComplete: showFinaleResult
+    });
+  }
+
+  function showFinaleResult() {
+    finaleRunning = false;
+    window.clearTimeout(skipTimer);
+    Fireworks.stop();
+    elements.finaleSkip.hidden = true;
+    elements.finaleReplay.hidden = false;
+    elements.finaleReset.hidden = false;
+    elements.finaleStatus.textContent = "Feuerwerk beendet. Du kannst es erneut ansehen oder neu spielen.";
+    elements.finaleReplay.focus();
+  }
+
+  function skipFinale() {
+    if (!finaleRunning) return;
+    showFinaleResult();
+  }
+
+  function replayFinale() {
+    if (!Game.isComplete()) return;
+    openFinale();
   }
 
   function animateSpark(fromStage, toStage) {
@@ -322,13 +555,17 @@
   }
 
   function closeOpenDialogs() {
-    [elements.questionDialog, elements.completionDialog, elements.resetDialog].forEach((dialog) => {
+    [elements.questionDialog, elements.finaleDialog, elements.resetDialog].forEach((dialog) => {
       if (dialog.open) dialog.close();
     });
   }
 
   function performReset() {
-    window.clearTimeout(completionTimer);
+    window.clearTimeout(finaleTimer);
+    window.clearTimeout(skipTimer);
+    finaleRunning = false;
+    Fireworks.stop();
+    Minigames.stop();
     closeOpenDialogs();
     Game.reset();
     updateStorageNotice();
@@ -338,6 +575,15 @@
     renderBattery();
     showToast("Fortschritt zurückgesetzt.");
     elements.startButton.focus();
+  }
+
+  function shuffle(items) {
+    const copy = [...items];
+    for (let index = copy.length - 1; index > 0; index -= 1) {
+      const randomIndex = Math.floor(Math.random() * (index + 1));
+      [copy[index], copy[randomIndex]] = [copy[randomIndex], copy[index]];
+    }
+    return copy;
   }
 
   if (document.readyState === "loading") {

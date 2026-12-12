@@ -2,6 +2,7 @@
 
 const Storage = (() => {
   let memoryProgress = null;
+  let memorySettings = null;
   let persistent = checkAvailability();
 
   function checkAvailability() {
@@ -71,6 +72,42 @@ const Storage = (() => {
     }
   }
 
+  function sanitizeSettings(raw) {
+    return {
+      sound: !(raw && raw.sound === false),
+      noTimeLimit: Boolean(raw && raw.noTimeLimit === true)
+    };
+  }
+
+  function loadSettings() {
+    if (!persistent) {
+      return memorySettings ? sanitizeSettings(memorySettings) : sanitizeSettings(null);
+    }
+
+    try {
+      const raw = window.localStorage.getItem(CONFIG.SETTINGS_KEY);
+      if (!raw) return sanitizeSettings(null);
+      const clean = sanitizeSettings(JSON.parse(raw));
+      memorySettings = clean;
+      return clean;
+    } catch (error) {
+      return sanitizeSettings(null);
+    }
+  }
+
+  function saveSettings(settings) {
+    const clean = sanitizeSettings(settings);
+    memorySettings = clean;
+
+    if (!persistent) return;
+
+    try {
+      window.localStorage.setItem(CONFIG.SETTINGS_KEY, JSON.stringify(clean));
+    } catch (error) {
+      persistent = false;
+    }
+  }
+
   function isPersistent() {
     return persistent;
   }
@@ -79,6 +116,8 @@ const Storage = (() => {
     loadProgress,
     saveProgress,
     clearProgress,
+    loadSettings,
+    saveSettings,
     isPersistent
   };
 })();

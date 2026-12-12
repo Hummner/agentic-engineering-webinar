@@ -24,6 +24,7 @@ const Game = (() => {
 
   function getStageState(stage) {
     if (isIgnited(stage)) return "ignited";
+    if (DateGate.isLocked()) return "locked";
     if (stage === getCurrentStage()) return "ready";
     return "locked";
   }

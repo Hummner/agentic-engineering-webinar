@@ -1,9 +1,9 @@
 "use strict";
 
 /*
- * Epic 1 uses multiple-choice questions for all 12 stages so the whole battery
- * can be played through. Epic 2 replaces stages 5, 7, 9 and 11 with the text
- * and speed-click mini-games from the hardened spec.
+ * Final stage mix: 8 multiple-choice stages, 2 text stages (5, 9) and
+ * 2 speed-click stages (7, 11). Stages 5, 7, 9 and 11 were converted from
+ * multiple choice in Epic 2.
  */
 const STAGES = [
   {
@@ -53,11 +53,10 @@ const STAGES = [
   },
   {
     stage: 5,
-    type: "mc",
+    type: "text",
     fuseLabel: "Lunte 5",
     question: "Was isst man in Italien an Silvester traditionell für Glück?",
-    options: ["Linsen", "Reis", "Nudeln", "Kartoffeln"],
-    correctIndex: 0,
+    answers: ["Linsen", "Linsengericht", "Linsensuppe"],
     hint: "Sie sehen aus wie kleine Münzen.",
     reward: "🪙 Glück und Linsen — Stufe 5 leuchtet!"
   },
@@ -73,13 +72,14 @@ const STAGES = [
   },
   {
     stage: 7,
-    type: "mc",
+    type: "speedclick",
+    variant: "order",
     fuseLabel: "Lunte 7",
-    question: "Welcher kurze Film gehört für viele in Deutschland zu Silvester?",
-    options: ["Dinner for One", "Der kleine Prinz", "Die Feuerzangenbowle", "Sissi"],
-    correctIndex: 0,
-    hint: "Ein Sketch mit Butler James.",
-    reward: "📺 Butler James nickt — Stufe 7 zündet!"
+    prompt: "Bringe die sechs Raketen in die richtige Reihenfolge — von 1 bis 6.",
+    targetCount: 6,
+    timeLimitMs: 12000,
+    hint: "Fang bei 1 an und arbeite dich nach oben.",
+    reward: "🚀 Rakete für Rakete — Stufe 7 zündet!"
   },
   {
     stage: 8,
@@ -93,11 +93,10 @@ const STAGES = [
   },
   {
     stage: 9,
-    type: "mc",
+    type: "text",
     fuseLabel: "Lunte 9",
     question: "Welches Feuerwerkselement steigt zuerst in den Himmel?",
-    options: ["Fontäne", "Rakete", "Wunderkerze", "Böller"],
-    correctIndex: 1,
+    answers: ["Rakete", "Feuerwerksrakete"],
     hint: "Sie fliegt nach oben und explodiert.",
     reward: "🚀 Die Rakete steigt — Stufe 9 brennt!"
   },
@@ -118,13 +117,14 @@ const STAGES = [
   },
   {
     stage: 11,
-    type: "mc",
+    type: "speedclick",
+    variant: "rapid",
     fuseLabel: "Lunte 11",
-    question: "Welcher Tag ist der 1. Januar?",
-    options: ["Silvester", "Neujahr", "Heiligabend", "Advent"],
-    correctIndex: 1,
-    hint: "Der erste Tag des neuen Jahres.",
-    reward: "🎉 Neujahr! Stufe 11 brennt!"
+    prompt: "Klicke alle acht Funken, bevor die Zeit abläuft.",
+    targetCount: 8,
+    timeLimitMs: 10000,
+    hint: "Klick schnell — und lass keinen Funken aus.",
+    reward: "✨ Funkenregen — Stufe 11 brennt!"
   },
   {
     stage: 12,

@@ -42,6 +42,8 @@
       </div>
       <div class="header-actions">
         <span id="demo-badge" class="badge" hidden title="Die Datums-Sperre ist in dieser Version aus.">Demo-Modus</span>
+        <button id="sound-toggle" class="toggle-button" type="button" aria-pressed="true">Ton an</button>
+        <button id="time-limit-toggle" class="toggle-button" type="button" aria-pressed="false" title="Zeitlimit für Geschicklichkeitsstufen">Ohne Zeitlimit</button>
         <button id="reset-button" class="ghost-button ghost-button--compact" type="button">Neu starten</button>
       </div>
     </header>
@@ -54,6 +56,7 @@
     <main class="battery-area">
       <div id="battery" class="battery" role="list" aria-label="Feuerwerks-Batterie mit 12 Stufen" aria-describedby="battery-hint"></div>
       <p id="battery-hint" class="battery-hint" tabindex="-1"></p>
+      <button id="replay-finale-button" class="primary-button" type="button" hidden>Finale erneut ansehen</button>
     </main>
   </section>
 
@@ -69,10 +72,7 @@
       </div>
       <h2 id="question-title" class="dialog-title"></h2>
       <form id="question-form" novalidate>
-        <fieldset class="options">
-          <legend class="sr-only">Antwortmöglichkeiten</legend>
-          <div id="question-options" class="options-list"></div>
-        </fieldset>
+        <div id="question-body"></div>
         <p id="question-feedback" class="feedback" role="status" aria-live="polite" hidden></p>
         <div class="dialog-actions">
           <button id="submit-answer" class="primary-button" type="submit">Antwort prüfen</button>
@@ -81,14 +81,17 @@
     </div>
   </dialog>
 
-  <dialog id="completion-dialog" class="dialog" aria-labelledby="completion-title">
-    <div class="dialog-card dialog-card--completion">
-      <p class="eyebrow">Geschafft</p>
-      <h2 id="completion-title" class="dialog-title">Alle 12 Stufen gezündet!</h2>
-      <p class="dialog-text">Die Batterie ist komplett. Alle zwölf Lunten sind gezündet.</p>
-      <div class="dialog-actions dialog-actions--center">
-        <button id="completion-reset" class="primary-button" type="button">Nochmal spielen</button>
-        <button id="completion-close" class="ghost-button" type="button">Batterie ansehen</button>
+  <dialog id="finale-dialog" class="finale-dialog" aria-labelledby="finale-title">
+    <canvas id="finale-canvas" aria-hidden="true"></canvas>
+    <div class="finale-content">
+      <p class="eyebrow">Mitternacht</p>
+      <h2 id="finale-title" class="finale-title">Frohes Neues Jahr!</h2>
+      <p id="finale-subtitle" class="finale-subtitle">Die Batterie ist komplett. Zwölf Lunten, ein Feuerwerk.</p>
+      <p id="finale-status" class="sr-only" role="status" aria-live="polite"></p>
+      <div class="finale-actions">
+        <button id="finale-skip" class="ghost-button" type="button" hidden>Weiter</button>
+        <button id="finale-replay" class="primary-button" type="button" hidden>Finale erneut ansehen</button>
+        <button id="finale-reset" class="ghost-button" type="button" hidden>Nochmal spielen</button>
       </div>
     </div>
   </dialog>
@@ -111,7 +114,11 @@
   <script src="js/config.js"></script>
   <script src="js/data.js"></script>
   <script src="js/storage.js"></script>
+  <script src="js/dategate.js"></script>
   <script src="js/game.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/fireworks.js"></script>
+  <script src="js/minigames.js"></script>
   <script src="js/ui.js"></script>
 </body>
 </html>
