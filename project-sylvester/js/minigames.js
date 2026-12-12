@@ -74,7 +74,15 @@ const Minigames = (() => {
         button.disabled = true;
         expected += 1;
 
-        if (expected > data.targetCount) succeed();
+        if (expected > data.targetCount) {
+          succeed();
+          return;
+        }
+
+        const nextButton = buttons.find(
+          (candidate) => Number(candidate.dataset.value) === expected
+        );
+        if (nextButton) nextButton.focus();
       });
 
       grid.appendChild(button);
@@ -119,15 +127,18 @@ const Minigames = (() => {
     const hud = createHud(body, data, noTimeLimit, () => fail("Die Zeit ist abgelaufen."));
     state.hud = hud;
 
-    const grid = document.createElement("div");
-    grid.className = "minigame-grid minigame-grid--rapid";
+    const area = document.createElement("div");
+    area.className = "minigame-spark-area";
+    const positions = createSparkPositions(data.targetCount);
 
-    const buttons = shuffled.map((value) => {
+    const buttons = shuffled.map((value, index) => {
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "spark-button";
+      button.className = "spark-button spark-button--floating";
       button.setAttribute("aria-label", `Funke ${value}`);
       button.textContent = "✦";
+      button.style.left = `${positions[index].left}%`;
+      button.style.top = `${positions[index].top}%`;
 
       button.addEventListener("click", () => {
         if (state.finished || state.closed || button.disabled) return;
@@ -136,14 +147,20 @@ const Minigames = (() => {
         button.disabled = true;
         hitCount += 1;
 
-        if (hitCount >= data.targetCount) succeed();
+        if (hitCount >= data.targetCount) {
+          succeed();
+          return;
+        }
+
+        const nextButton = buttons.find((candidate) => !candidate.disabled);
+        if (nextButton) nextButton.focus();
       });
 
-      grid.appendChild(button);
+      area.appendChild(button);
       return button;
     });
 
-    body.appendChild(grid);
+    body.appendChild(area);
 
     function succeed() {
       if (state.finished || state.closed) return;
@@ -241,6 +258,32 @@ const Minigames = (() => {
     button.hidden = true;
     button.addEventListener("click", onRetry);
     return button;
+  }
+
+  function createSparkPositions(count) {
+    const columns = 3;
+    const rows = 3;
+    const slots = [];
+
+    for (let row = 0; row < rows; row += 1) {
+      for (let column = 0; column < columns; column += 1) {
+        slots.push({
+          left: ((column + 0.5) / columns) * 100,
+          top: ((row + 0.5) / rows) * 100
+        });
+      }
+    }
+
+    return shuffle(slots)
+      .slice(0, count)
+      .map((slot) => ({
+        left: clamp(slot.left + (Math.random() * 8 - 4), 8, 92),
+        top: clamp(slot.top + (Math.random() * 10 - 5), 12, 88)
+      }));
+  }
+
+  function clamp(value, min, max) {
+    return Math.min(max, Math.max(min, value));
   }
 
   function shuffle(items) {

@@ -26,10 +26,6 @@ const Sound = (() => {
     enabled = Boolean(value);
   }
 
-  function isEnabled() {
-    return enabled;
-  }
-
   function unlock() {
     if (enabled) ensureContext();
   }
@@ -113,7 +109,6 @@ const Sound = (() => {
   return {
     play,
     setEnabled,
-    isEnabled,
     unlock
   };
 })();

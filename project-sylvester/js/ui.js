@@ -42,6 +42,8 @@
   let finaleTimer = null;
   let skipTimer = null;
   let finaleRunning = false;
+  let finalePending = false;
+  let lastLockedState = null;
   let settings = Storage.loadSettings();
 
   function init() {
@@ -60,6 +62,11 @@
     elements.questionForm.addEventListener("change", handleQuestionChange);
     elements.resetCancel.addEventListener("click", () => elements.resetDialog.close());
     elements.resetConfirm.addEventListener("click", confirmReset);
+    elements.resetDialog.addEventListener("close", () => {
+      if (!finalePending) return;
+      finalePending = false;
+      openFinale();
+    });
     elements.replayFinaleButton.addEventListener("click", openFinale);
     elements.finaleSkip.addEventListener("click", skipFinale);
     elements.finaleReplay.addEventListener("click", replayFinale);
@@ -78,6 +85,17 @@
     document.addEventListener("keydown", () => Sound.unlock(), { once: true });
 
     updateStartScreen();
+    renderBattery();
+    lastLockedState = DateGate.isLocked();
+    window.setInterval(refreshDateGate, CONFIG.DATE_GATE_CHECK_MS);
+    document.addEventListener("visibilitychange", refreshDateGate);
+  }
+
+  function refreshDateGate() {
+    if (document.hidden) return;
+    const locked = DateGate.isLocked();
+    if (locked === lastLockedState) return;
+    lastLockedState = locked;
     renderBattery();
   }
 
@@ -175,6 +193,7 @@
     updateReplayButton();
     updateBatteryHint();
     updateBatteryPreview();
+    lastLockedState = DateGate.isLocked();
   }
 
   function updateBatteryPreview() {
@@ -325,6 +344,10 @@
     input.className = "text-input";
     input.autocomplete = "off";
     input.spellcheck = false;
+    input.addEventListener("input", () => {
+      elements.questionFeedback.hidden = true;
+      elements.questionFeedback.textContent = "";
+    });
 
     const note = document.createElement("p");
     note.className = "text-answer__note";
@@ -413,6 +436,9 @@
       onFailed: (message) => failStage(message),
       onRetry: () => startMinigame(stage, data)
     });
+
+    const firstButton = elements.questionBody.querySelector("button");
+    if (firstButton) firstButton.focus();
   }
 
   function failStage(message) {
@@ -439,6 +465,11 @@
     Minigames.stop();
     elements.questionFeedback.hidden = true;
     elements.questionFeedback.textContent = "";
+
+    if (finalePending && !elements.resetDialog.open) {
+      finalePending = false;
+      openFinale();
+    }
   }
 
   function closeQuestionDialog() {
@@ -473,7 +504,10 @@
   function openFinale() {
     window.clearTimeout(finaleTimer);
     if (finaleRunning) return;
-    if (elements.resetDialog.open || elements.questionDialog.open) return;
+    if (elements.resetDialog.open || elements.questionDialog.open) {
+      finalePending = true;
+      return;
+    }
 
     if (!elements.finaleDialog.open) {
       elements.finaleDialog.showModal();
@@ -568,6 +602,7 @@
   }
 
   function confirmReset() {
+    finalePending = false;
     elements.resetDialog.close();
     performReset();
   }
@@ -586,6 +621,7 @@
     window.clearTimeout(finaleTimer);
     window.clearTimeout(skipTimer);
     finaleRunning = false;
+    finalePending = false;
     Fireworks.stop();
     Minigames.stop();
     closeOpenDialogs();

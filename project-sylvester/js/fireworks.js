@@ -222,7 +222,6 @@ const Fireworks = (() => {
 
   return {
     start,
-    stop,
-    isRunning: () => running
+    stop
   };
 })();

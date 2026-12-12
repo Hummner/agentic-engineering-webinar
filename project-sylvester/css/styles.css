@@ -679,14 +679,6 @@ body::before {
   margin-top: 20px;
 }
 
-.dialog-actions--center {
-  justify-content: center;
-}
-
-.dialog-card--completion {
-  text-align: center;
-}
-
 .options {
   margin: 0;
   padding: 0;
@@ -825,10 +817,6 @@ body::before {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.minigame-grid--rapid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
 .rocket-button,
 .spark-button {
   display: grid;
@@ -883,6 +871,34 @@ body::before {
 
 .minigame-retry {
   margin-top: 12px;
+}
+
+.minigame-spark-area {
+  position: relative;
+  height: 280px;
+  margin-top: 4px;
+  overflow: hidden;
+  border: 1px solid rgba(246, 198, 103, 0.16);
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 50% 100%, rgba(255, 138, 61, 0.08), transparent 65%),
+    rgba(255, 255, 255, 0.02);
+}
+
+.spark-button--floating {
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  min-height: 0;
+  transform: translate(-50%, -50%);
+}
+
+.spark-button--floating:hover {
+  transform: translate(-50%, calc(-50% - 1px));
+}
+
+.spark-button--floating:disabled {
+  transform: translate(-50%, -50%);
 }
 
 .finale-dialog {
@@ -1157,8 +1173,8 @@ body::before {
     flex: 1 1 auto;
   }
 
-  .minigame-grid--rapid {
-    gap: 8px;
+  .minigame-spark-area {
+    height: 240px;
   }
 
   .rocket-button {
