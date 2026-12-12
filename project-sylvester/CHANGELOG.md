@@ -13,3 +13,12 @@
 - Hinweis ergänzt, wenn der Browser den Fortschritt nicht speichern kann
 - Schließen-Button im Frage-Dialog sauber zentriert
 - „Neu starten“-Button im Header kompakter und sauber zentriert
+
+## [2026-12-12] – Epic 2
+
+- Datums-Freischaltung für den 31.12./1.1. mit sequenzieller Nachhol-Logik ergänzt
+- Zwei Texteingabe-Stufen und zwei Geschicklichkeitsstufen eingebaut
+- Großes Canvas-Feuerwerk mit „Frohes Neues Jahr!“, Überspringen und Wiederholen ergänzt
+- Dezente Soundeffekte mit Ton-Schalter hinzugefügt
+- „Ohne Zeitlimit“-Schalter und persistierte Einstellungen ergänzt
+- Accessibility-Politur für die neuen Dialoge und das Finale
