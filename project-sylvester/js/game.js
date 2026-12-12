@@ -3,13 +3,6 @@
 const Game = (() => {
   let progress = Storage.loadProgress();
 
-  function getProgress() {
-    return {
-      ignitedStages: [...progress.ignitedStages],
-      completed: progress.completed
-    };
-  }
-
   function isIgnited(stage) {
     return progress.ignitedStages.includes(stage);
   }
@@ -58,8 +51,6 @@ const Game = (() => {
   }
 
   return {
-    getProgress,
-    isIgnited,
     isComplete,
     hasProgress,
     getCurrentStage,

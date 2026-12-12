@@ -9,3 +9,5 @@
 - Fortschritt wird im Browser gespeichert und nach dem Neuladen wiederhergestellt
 - „Neu starten“ mit Bestätigungsdialog und ein einfacher Abschlusszustand ergänzt
 - Responsive Darstellung, Tastaturbedienung und sichtbare Fokuszustände umgesetzt
+- Lokalen Fallback-Server gegen fehlerhafte URLs gehärtet und nur lokal erreichbar gemacht
+- Hinweis ergänzt, wenn der Browser den Fortschritt nicht speichern kann

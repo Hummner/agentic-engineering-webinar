@@ -33,7 +33,7 @@
 
   function init() {
     elements.demoBadge.hidden = CONFIG.COUNTDOWN_ENABLED;
-    elements.storageNotice.hidden = Storage.isPersistent();
+    updateStorageNotice();
 
     elements.startButton.addEventListener("click", showGame);
     elements.startResetButton.addEventListener("click", openResetDialog);
@@ -49,6 +49,8 @@
       elements.questionOptions.querySelectorAll(".option--wrong").forEach((option) => {
         option.classList.remove("option--wrong");
       });
+      elements.questionFeedback.hidden = true;
+      elements.questionFeedback.textContent = "";
     });
     elements.resetCancel.addEventListener("click", () => elements.resetDialog.close());
     elements.resetConfirm.addEventListener("click", confirmReset);
@@ -227,6 +229,7 @@
       return;
     }
 
+    updateStorageNotice();
     activeQuestion = null;
     elements.questionDialog.close();
     renderBattery();
@@ -241,7 +244,12 @@
 
     if (Game.isComplete()) {
       completionTimer = window.setTimeout(() => {
-        if (!elements.completionDialog.open) {
+        const anotherDialogOpen =
+          elements.questionDialog.open ||
+          elements.resetDialog.open ||
+          elements.completionDialog.open;
+
+        if (!anotherDialogOpen) {
           elements.completionDialog.showModal();
         }
       }, CONFIG.TOAST_DURATION_MS);
@@ -309,9 +317,21 @@
     performReset();
   }
 
+  function updateStorageNotice() {
+    elements.storageNotice.hidden = Storage.isPersistent();
+  }
+
+  function closeOpenDialogs() {
+    [elements.questionDialog, elements.completionDialog, elements.resetDialog].forEach((dialog) => {
+      if (dialog.open) dialog.close();
+    });
+  }
+
   function performReset() {
     window.clearTimeout(completionTimer);
+    closeOpenDialogs();
     Game.reset();
+    updateStorageNotice();
     elements.startScreen.hidden = false;
     elements.gameScreen.hidden = true;
     updateStartScreen();

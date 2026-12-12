@@ -5,6 +5,7 @@ const fs = require("fs");
 const path = require("path");
 
 const root = __dirname;
+const host = "127.0.0.1";
 const port = Number(process.env.PORT) || 8080;
 
 const contentTypes = {
@@ -17,33 +18,55 @@ const contentTypes = {
   ".ico": "image/x-icon"
 };
 
+function sendText(response, statusCode, message) {
+  response.writeHead(statusCode, { "Content-Type": "text/plain; charset=utf-8" });
+  response.end(message);
+}
+
 const server = http.createServer((request, response) => {
-  const requestPath = decodeURIComponent((request.url || "/").split("?")[0]);
+  const rawUrl = request.url || "/";
+  let decodedPath;
+
+  try {
+    decodedPath = decodeURIComponent(rawUrl.split("?")[0]);
+  } catch (error) {
+    sendText(response, 400, "Bad request");
+    return;
+  }
+
+  if (decodedPath.includes("\0")) {
+    sendText(response, 400, "Bad request");
+    return;
+  }
+
+  const requestPath = decodedPath === "" ? "/" : decodedPath;
   const relativePath = requestPath === "/" ? "index.html" : requestPath.replace(/^\/+/, "");
   const filePath = path.resolve(root, relativePath);
 
   if (!filePath.startsWith(root + path.sep)) {
-    response.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
-    response.end("Forbidden");
+    sendText(response, 403, "Forbidden");
     return;
   }
 
-  fs.readFile(filePath, (error, data) => {
-    if (error) {
-      response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
-      response.end("Not found");
-      return;
-    }
+  try {
+    fs.readFile(filePath, (error, data) => {
+      if (error) {
+        sendText(response, 404, "Not found");
+        return;
+      }
 
-    const extension = path.extname(filePath).toLowerCase();
-    response.writeHead(200, {
-      "Content-Type": contentTypes[extension] || "application/octet-stream",
-      "Cache-Control": "no-store"
+      const extension = path.extname(filePath).toLowerCase();
+      response.writeHead(200, {
+        "Content-Type": contentTypes[extension] || "application/octet-stream",
+        "Cache-Control": "no-store"
+      });
+      response.end(data);
     });
-    response.end(data);
-  });
+  } catch (error) {
+    sendText(response, 400, "Bad request");
+  }
 });
 
-server.listen(port, () => {
-  console.log(`Mitternachts-Batterie läuft auf http://localhost:${port}`);
+server.listen(port, host, () => {
+  console.log(`Mitternachts-Batterie läuft auf http://${host}:${port}`);
 });
