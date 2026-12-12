@@ -144,18 +144,27 @@ body::before {
   background: rgba(255, 255, 255, 0.05);
 }
 
-.battery-preview span:first-child {
-  border-color: transparent;
-  background: linear-gradient(180deg, #ffd98a, #ff8a3d);
-  box-shadow: 0 0 14px rgba(255, 180, 80, 0.6);
-}
-
 .battery-preview span:last-child {
   width: 12px;
   height: 28px;
   border-color: transparent;
   background: linear-gradient(180deg, #ffe3a3, #f0b74a 60%, #c8871f);
   box-shadow: 0 0 16px rgba(246, 198, 103, 0.35);
+}
+
+.battery-preview span.is-ignited {
+  border-color: transparent;
+  background: linear-gradient(180deg, #ffd98a, #ff8a3d);
+  box-shadow: 0 0 14px rgba(255, 180, 80, 0.6);
+}
+
+.battery-preview span.is-current {
+  border-color: rgba(246, 198, 103, 0.75);
+  box-shadow: 0 0 10px rgba(246, 198, 103, 0.45);
+}
+
+.battery-preview span.is-current:not(:last-child) {
+  background: rgba(246, 198, 103, 0.18);
 }
 
 .start-actions {

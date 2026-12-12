@@ -8,6 +8,7 @@
     startResetButton: document.getElementById("start-reset-button"),
     battery: document.getElementById("battery"),
     batteryHint: document.getElementById("battery-hint"),
+    batteryPreview: document.getElementById("battery-preview"),
     replayFinaleButton: document.getElementById("replay-finale-button"),
     demoBadge: document.getElementById("demo-badge"),
     soundToggle: document.getElementById("sound-toggle"),
@@ -173,6 +174,27 @@
 
     updateReplayButton();
     updateBatteryHint();
+    updateBatteryPreview();
+  }
+
+  function updateBatteryPreview() {
+    if (!elements.batteryPreview) return;
+
+    const spans = [...elements.batteryPreview.children];
+    const currentStage = Game.getCurrentStage();
+    const ignitedCount = Game.isComplete()
+      ? CONFIG.TOTAL_STAGES
+      : Math.max(0, (currentStage || 1) - 1);
+    const locked = DateGate.isLocked();
+
+    spans.forEach((span, index) => {
+      const stage = index + 1;
+      span.classList.toggle("is-ignited", stage <= ignitedCount);
+      span.classList.toggle(
+        "is-current",
+        !locked && !Game.isComplete() && stage === currentStage
+      );
+    });
   }
 
   function getStateIcon(state) {
